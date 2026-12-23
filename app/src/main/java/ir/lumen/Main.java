@@ -34,7 +34,7 @@ public class Main extends Activity {
   @JavascriptInterface public String read(){try{return new String(bytes(openFileInput("index.json"),50000000),StandardCharsets.UTF_8);}catch(IOException e){return "[]";}}
   @JavascriptInterface public void write(String s){try(OutputStream o=openFileOutput("index.json",0)){o.write(s.getBytes(StandardCharsets.UTF_8));}catch(IOException e){Log.w("lumen",e);}}
   @JavascriptInterface public void fetch(int id,String u){pool.execute(()->{int code=0;String url=u,body="";try{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();c.setConnectTimeout(5000);c.setReadTimeout(5000);
-     code=c.getResponseCode();url=c.getURL().toString();if(code<400&&code!=204)body=Base64.encodeToString(bytes(c.getInputStream(),900000),Base64.NO_WRAP);}catch(Exception e){code=0;}
+     code=c.getResponseCode();url=c.getURL().toString();if(code<400&&code!=204)body=android.util.Base64.encodeToString(bytes(c.getInputStream(),900000),android.util.Base64.NO_WRAP);}catch(Exception e){code=0;}
     js("__f("+id+","+code+","+q(url)+","+q(body)+")");});}
   @JavascriptInterface public void open(int id,String u){runOnUiThread(()->{WebView w=tab(id);if(!u.isEmpty())w.loadUrl(u);});}
   @JavascriptInterface public void render(int id,String u,String html,boolean first){runOnUiThread(()->{WebView w=tabs.get(id);if(w==null)return;
@@ -47,7 +47,7 @@ public class Main extends Activity {
     FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)w.getLayoutParams();int m=Math.round(top*getResources().getDisplayMetrics().density);if(p.topMargin!=m){p.topMargin=m;w.setLayoutParams(p);}});}
   @JavascriptInterface public void close(int id){runOnUiThread(()->{WebView w=tabs.remove(id);if(w!=null){root.removeView(w);w.destroy();}});}
   @JavascriptInterface public void block(boolean v){block=v;}
-  @JavascriptInterface public void clear(){runOnUiThread(()->{CookieManager.getInstance().removeAllCookies(null);ui.clearCache(true);});}
+  @JavascriptInterface public void clear(){runOnUiThread(()->{android.webkit.CookieManager.getInstance().removeAllCookies(null);ui.clearCache(true);});}
   @JavascriptInterface public void exit(){runOnUiThread(Main.this::finish);}
  }
  @Override public void onBackPressed(){if(full!=null){fullDone.onCustomViewHidden();root.removeView(full);full=null;}else js("__back()");}
