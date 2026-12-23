@@ -89,7 +89,7 @@ public class Main extends Activity {
     try{startActivityForResult(p.createIntent(),1);}catch(ActivityNotFoundException e){pick=null;return false;}return true;}});
   w.setDownloadListener((u,agent,disp,mime,len)->{if(!u.startsWith("http"))return;DownloadManager.Request r=new DownloadManager.Request(Uri.parse(u));
    r.setNotificationVisibility(1);r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,URLUtil.guessFileName(u,disp,mime));
-   String c=CookieManager.getInstance().getCookie(u);if(c!=null)r.addRequestHeader("Cookie",c);r.addRequestHeader("User-Agent",agent);
+   String c=android.webkit.CookieManager.getInstance().getCookie(u);if(c!=null)r.addRequestHeader("Cookie",c);r.addRequestHeader("User-Agent",agent);
    ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(r);toast("دانلود شروع شد");});
   return w;}
  void offline(){LinearLayout c=col();c.setBackgroundColor(bg);c.setGravity(17);c.setPadding(dp(32),0,dp(32),0);c.setClickable(true);
@@ -101,7 +101,7 @@ public class Main extends Activity {
   if(u==null||!u.startsWith("http")||(type!=WebView.HitTestResult.SRC_ANCHOR_TYPE&&type!=WebView.HitTestResult.IMAGE_TYPE&&type!=WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE))return false;
   String[] a={"باز کردن در زبانه جدید","باز کردن در زبانه خصوصی","کپی نشانی","اشتراک‌گذاری","دانلود"};
   new AlertDialog.Builder(this).setTitle(u).setItems(a,(d,i)->{if(i<2)newTab(u,i==1||cur.priv);
-   else if(i==2)((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("url",u));
+   else if(i==2)((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("url",u));
    else if(i==3)share(u);else{DownloadManager.Request r=new DownloadManager.Request(Uri.parse(u));r.setNotificationVisibility(1);r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,URLUtil.guessFileName(u,null,null));((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(r);toast("دانلود شروع شد");}}).show();return true;}
  void share(String u){open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,u),null));}
  void exitFull(){if(full==null)return;((ViewGroup)full.getParent()).removeView(full);full=null;fullDone.onCustomViewHidden();}
@@ -158,7 +158,7 @@ public class Main extends Activity {
   item(c,m,R.drawable.i_search,"اندازه متن",()->new AlertDialog.Builder(this).setItems(new String[]{"85%","100%","115%","130%","150%"},(d,w)->{int z=new int[]{85,100,115,130,150}[w];sp.edit().putInt("zoom",z).apply();for(Tab t:tabs)if(t.w!=null)t.w.getSettings().setTextZoom(z);}).show());
   item(c,m,R.drawable.i_star,"مرورگر پیش‌فرض",()->open(new Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)));
   item(c,m,R.drawable.i_shield,"حریم خصوصی",()->new AlertDialog.Builder(this).setTitle("حریم خصوصی").setMessage(PRIVACY).setPositiveButton("باشه",null).show());
-  item(c,m,R.drawable.i_trash,"پاک‌کردن داده‌ها",()->new AlertDialog.Builder(this).setMessage("تاریخچه، کوکی و کش پاک شود؟").setNegativeButton("نه",null).setPositiveButton("پاک کن",(d,w)->{sp.edit().remove("history").apply();CookieManager.getInstance().removeAllCookies(null);WebStorage.getInstance().deleteAllData();for(Tab t:tabs)if(t.w!=null)t.w.clearCache(true);toast("پاک شد");}).show());
+  item(c,m,R.drawable.i_trash,"پاک‌کردن داده‌ها",()->new AlertDialog.Builder(this).setMessage("تاریخچه، کوکی و کش پاک شود؟").setNegativeButton("نه",null).setPositiveButton("پاک کن",(d,w)->{sp.edit().remove("history").apply();android.webkit.CookieManager.getInstance().removeAllCookies(null);WebStorage.getInstance().deleteAllData();for(Tab t:tabs)if(t.w!=null)t.w.clearCache(true);toast("پاک شد");}).show());
   m.showAsDropDown(anchor,0,-dp(44),Gravity.END);}
  void item(LinearLayout c,PopupWindow m,int res,String label,Runnable run){LinearLayout r=entry(res,label);r.setOnClickListener(v->{m.dismiss();run.run();});c.addView(r,-1,dp(46));}
  LinearLayout entry(int res,String label){LinearLayout r=row();r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);r.setPadding(dp(18),0,dp(18),0);r.setBackgroundResource(ripple(android.R.attr.selectableItemBackground));
