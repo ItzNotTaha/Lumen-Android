@@ -62,22 +62,16 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .dl p{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.dl p button{padding:2px 12px;background:var(--line);font-size:12px}
 #toast{position:fixed;bottom:24px;right:24px;z-index:30;padding:12px 22px;border-radius:99px;background-color:var(--solid);animation:pop .25s}
 #home.photo #links{background-color:#0007}
-@media(max-width:700px){#top{height:46px;padding:6px 8px}#tabs{overflow-x:auto;flex:1}.tab{flex:none;width:140px}#plus{flex:none}
-#bar{flex-wrap:wrap;border-radius:20px;margin:4px 6px 0}#url{order:-1;flex:1 0 100%}#bar .ic{flex:1;min-width:0}#marks{overflow-x:auto;margin:4px 6px 0}
-#stage{margin:6px 0 0;border-radius:16px 16px 0 0}#logo{font-size:64px}#links button{width:76px}
-#set{flex-direction:column}#side{width:auto;flex:none;flex-direction:row;overflow-x:auto;padding:8px}#side button{white-space:nowrap}#body{padding:12px}
-.row{flex-wrap:wrap}.row>:first-child{white-space:normal}.row input:not([type]){min-width:0!important;width:100%}}
 </style></head><body>
 <div id="top"><div id="tabs"></div><button id="plus" class="ic" title="تب جدید">+</button></div>
 <nav id="bar" class="glass"><button class="ic" data-c="back" title="عقب">←</button><button class="ic" data-c="fwd" title="جلو">→</button><button class="ic" data-c="reload" title="بارگذاری دوباره">⟳</button><button class="ic" data-c="home" id="hb" title="خانه">⌂</button>
 <input id="url" placeholder="جستجو یا نوشتن آدرس" spellcheck="false">
-<button class="ic" data-c="star" id="star" title="نشانک">☆</button><button class="ic" data-c="private" title="تب خصوصی">◐</button><button class="ic" data-c="downloads" id="dlb" title="دانلودها"></button><button class="ic" data-c="history" title="تاریخچه">↺</button><button class="ic" data-c="settings" title="تنظیمات">⚙</button></nav>
+<button class="ic" data-c="star" id="star" title="نشانک">☆</button><button class="ic" data-c="downloads" id="dlb" title="دانلودها"></button><button class="ic" data-c="history" title="تاریخچه">↺</button><button class="ic" data-c="settings" title="تنظیمات">⚙</button></nav>
 <div id="marks" class="glass"></div>
 <div id="net" class="hide" role="status" style="margin:6px 10px 0;padding:7px 16px;border-radius:14px;background:#fbbc0533;text-align:center">گوگل در دسترس نیست. جستجو با جستجوگر خود لومن انجام می‌شود.</div>
 <main id="stage"><div id="load"></div>
 <div id="home"><h1 id="logo">لومن</h1><div id="date"></div><div id="find"><input id="q" placeholder="در گوگل جستجو کن"></div><div id="links" class="glass"></div></div>
 <aside id="panel" class="glass hide"></aside><section id="set" class="hide"><nav id="side"></nav><div id="body"></div></section></main>
-<script src="search.js"></script>
 <script src="shim.js"></script>
 <script>
 const $=s=>document.querySelector(s),el=(t,p={})=>Object.assign(document.createElement(t),p);
@@ -106,9 +100,9 @@ function go(url){const t=cur;t.url=url;$('#set').classList.add('hide');
  const v=t.view=el('webview');if(t.priv)v.setAttribute('partition','private');v.setAttribute('allowpopups','');v.src=url;$('#stage').prepend(v);
  const on=(n,f)=>v.addEventListener(n,f),nav=()=>{t.url=v.getURL();render()},busy=b=>{t.busy=b;render()};
  on('did-navigate',nav);on('did-navigate-in-page',nav);v.addEventListener('dom-ready',()=>v.setZoomFactor(+S.zoom),{once:true});
- on('page-favicon-updated',e=>{if(!t.priv){t.icon=e.favicons[0];render()}});on('page-title-updated',e=>{t.title=e.title;render()});on('did-start-loading',()=>{t.failed=false;busy(true)});
- on('did-stop-loading',()=>{busy(false);if(!t.failed&&!t.priv&&/^https?:/.test(t.url)&&hist[0]?.url!==t.url){hist=[{url:t.url,title:t.title},...hist].slice(0,500);save('hist',hist)}});
- on('did-fail-load',async e=>{if(!e.isMainFrame||e.errorCode===-3)return;t.failed=true;const bad=String(e.validatedURL);t.title='صفحه باز نشد';render();
+ on('page-favicon-updated',e=>{if(!t.priv){t.icon=e.favicons[0];render()}});on('page-title-updated',e=>{t.title=e.title;render()});on('did-start-loading',()=>busy(true));
+ on('did-stop-loading',()=>{busy(false);if(!t.priv&&/^https?:/.test(t.url)&&hist[0]?.url!==t.url){hist=[{url:t.url,title:t.title},...hist].slice(0,500);save('hist',hist)}});
+ on('did-fail-load',async e=>{if(!e.isMainFrame||e.errorCode===-3)return;const bad=String(e.validatedURL);t.title='صفحه باز نشد';render();
   if(!S.auto||!bad.startsWith(ENG[S.engine]))return;const q=new URL(bad).searchParams.get('q');if(!q)return;
   const at=t.url,mode=S.engine==='google'?await api.netcheck():'local';if(t.view!==v||t.url!==at)return;
   if(mode!=='local'&&t.retried!==bad){t.retried=bad;setTimeout(()=>t.retried='',60000);v.loadURL(bad).catch(()=>{})}else{v.loadURL(localURL(q)).catch(()=>{});toast('موتور اصلی باز نشد؛ جستجو با جستجوگر لومن')}});render()}
@@ -125,7 +119,7 @@ const chk=k=>{const c=el('input',{type:'checkbox',checked:S[k]});c.onchange=()=>
 const inp=(k,type)=>{const i=el('input',{value:S[k]});if(type)i.type=type;i.onchange=()=>{S[k]=i.value;apply()};return i};
 const btn=(x,f)=>el('button',{className:'pill',textContent:x,onclick:e=>{f();e.target.textContent='انجام شد'}});
 const SEC=[
-['ظاهر',()=>[row('حالت نمایش',seg()),row('عکس پس‌زمینه',sel('photo',[['1018','کوهستان'],['1015','رودخانه'],['1016','دره'],['1039','آبشار'],['29','قله'],['mine','عکس خودم'],['none','بدون عکس']])),row('انتخاب عکس از کامپیوتر',pick_()),row('رنگ اصلی',inp('accent','color')),row('نوار نشانک‌ها',chk('bar')),row('دکمه‌ی خانه',chk('homeBtn')),row('بزرگ‌نمایی صفحه‌ها',sel('zoom',[['0.8','۸۰٪'],['0.9','۹۰٪'],['1','۱۰۰٪'],['1.1','۱۱۰٪'],['1.25','۱۲۵٪'],['1.5','۱۵۰٪']]))]],
+['ظاهر',()=>[row('حالت نمایش',seg()),row('عکس پس‌زمینه',sel('photo',[['1018','کوهستان'],['1015','رودخانه'],['1016','دره'],['1039','آبشار'],['29','قله'],['mine','عکس خودم'],['none','بدون عکس']])),row('انتخاب عکس از گالری',pick_()),row('رنگ اصلی',inp('accent','color')),row('نوار نشانک‌ها',chk('bar')),row('دکمه‌ی خانه',chk('homeBtn')),row('بزرگ‌نمایی صفحه‌ها',sel('zoom',[['0.8','۸۰٪'],['0.9','۹۰٪'],['1','۱۰۰٪'],['1.1','۱۱۰٪'],['1.25','۱۲۵٪'],['1.5','۱۵۰٪']]))]],
 ['موتور جستجو',()=>[row('جستجو در نوار آدرس',sel('engine',[['google','گوگل'],['bing','بینگ'],['duck','داک‌داک‌گو'],['brave','بریو'],['lumen','لومن (پیشنهاد برای اینترنت داخلی)']]))]],
 ['سرعت و شروع',()=>[row('خواباندن تب‌های بی‌استفاده',sel('sleep',[['5','بعد از ۵ دقیقه'],['10','بعد از ۱۰ دقیقه'],['30','بعد از ۳۰ دقیقه'],['0','هیچ‌وقت']])),row('وقتی لومن باز می‌شود',sel('start',[['new','تب جدید'],['restore','ادامه‌ی تب‌های قبلی'],['page','یک صفحه‌ی مشخص']])),row('آدرس صفحه‌ی مشخص',inp('page'))]],
 ['نت ملی',()=>{const p=el('p',{textContent:'وقتی گوگل در دسترس نباشد، لومن در صفحه‌هایی جستجو می‌کند که خودش از این سایت‌ها خوانده است (با فاصله بنویس). فهرست خودکار در پس‌زمینه به‌روز می‌شود.'});p.style.cssText='padding:12px 0;line-height:2;color:var(--mut)';const i=inp('sites');i.dir='ltr';i.style.minWidth='320px';const c=chk('auto'),st=el('span',{id:'netst',textContent:netText()});c.addEventListener('change',()=>st.textContent=netText());return[row('نت ملی (تغییر مسیر خودکار)',c),row('وضعیت اتصال',st),row('سایت‌ها',i),row('به‌روزکردن فهرست جستجو',el('button',{className:'pill',textContent:'شروع',onclick:e=>{api.sites(S.sites,true);e.target.textContent='در پس‌زمینه'}})),p]}],
@@ -137,7 +131,7 @@ function settings(){$('#side').replaceChildren(...SEC.map(([n],i)=>el('button',{
  const box=el('div',{className:'box'});box.append(...SEC[sec][1]());$('#body').replaceChildren(el('h2',{textContent:SEC[sec][0]}),box)}
 function history_(){const p=$('#panel');p.replaceChildren(el('h2',{textContent:'تاریخچه'}),...hist.map(m=>row(el('span',{textContent:m.title||m.url,onclick:()=>{p.classList.add('hide');go(m.url)}}),el('span'))));if(!hist.length)p.append(el('p',{textContent:'هنوز صفحه‌ای باز نکرده‌ای.'}))}
 function cmd(c){const v=cur.view;
- if(c==='reopen'){const u=closed.pop();if(u)newTab(u)}else if(c==='new')newTab();else if(c==='private')newTab('',true);else if(c==='close')closeTab(cur);
+ if(c==='reopen'){const u=closed.pop();if(u)newTab(u)}else if(c==='new')newTab();else if(c==='close')closeTab(cur);
  else if(c==='focus'){$('#url').focus();$('#url').select()}
  else if(c==='settings'){if(!$('#set').classList.toggle('hide'))settings()}
  else if(c==='downloads'){$('#panel').classList.add('hide');$('#set').classList.add('hide');dlp.classList.toggle('hide')}
@@ -182,10 +176,10 @@ function card(d){let c=cards.get(d.id);if(!c){c=el('div',{className:'dl'});c.inn
  info.textContent=d.state==='completed'?size(d.got):run?(d.paused?'متوقف':size(d.speed)+' در ثانیه')+'، '+size(d.got)+(d.total?' از '+size(d.total):'')+(!d.paused&&d.speed&&d.total?'، '+fa(Math.ceil((d.total-d.got)/d.speed))+' ثانیه مانده':''):d.state==='cancelled'?'لغو شد':'ناتمام ماند';
  const k=d.state+d.paused;if(c.dataset.k!==k){c.dataset.k=k;
   const b=(x,f)=>el('button',{textContent:x,onclick:f}),act=a=>()=>api.dl(a,DL.find(y=>y.id===d.id)),drop=b('حذف از فهرست',()=>{DL=DL.filter(y=>y.id!==d.id);keep();drawDl()});
-  acts.replaceChildren(...(run?[b('لغو',act('cancel'))]:d.state==='completed'?[b('باز کردن',act('open')),b('نمایش در پوشه',act('folder')),drop]:[drop]))}
+  acts.replaceChildren(...(run?[b(d.paused?'ادامه':'مکث',act(d.paused?'resume':'pause')),b('لغو',act('cancel'))]:d.state==='completed'?[b('باز کردن',act('open')),b('نمایش در پوشه',act('folder')),drop]:[drop]))}
  return c}
 function drawDl(){const q=dfind.value.toLowerCase(),x=DL.filter(d=>d.name.toLowerCase().includes(q));list.replaceChildren(...x.map(card));if(!x.length)list.append(el('p',{textContent:'دانلودی اینجا نیست.'}))}
-function toast(x){if(window.Android)return Android.toast(x);$('#toast')?.remove();const t=el('div',{id:'toast',className:'glass',textContent:x});document.body.append(t);setTimeout(()=>t.remove(),3000)}
+function toast(x){$('#toast')?.remove();const t=el('div',{id:'toast',className:'glass',textContent:x});document.body.append(t);setTimeout(()=>t.remove(),3000)}
 api.on('dl',d=>{const i=DL.findIndex(x=>x.id===d.id),was=DL[i]?.state;if(i<0){DL.unshift(d);drawDl();toast('دانلود شروع شد')}else{DL[i]=d;card(d)}
  if(d.state==='completed'&&was!=='completed')toast('دانلود تمام شد: '+d.name);if(was!==d.state)keep();
  const run=DL.filter(x=>x.state==='progressing'),all=run.reduce((a,x)=>a+x.total,0),b=$('#dlb');b.classList.toggle('busy',!!run.length);b.style.setProperty('--p',(all?run.reduce((a,x)=>a+x.got,0)/all*100:30)+'%')});
@@ -195,4 +189,5 @@ api.on('cmd',cmd);api.on('open',u=>newTab(u,cur.priv));
 const h=new Date().getHours();$('#date').textContent=(h<12?'صبح بخیر':h<18?'روز بخیر':'شب بخیر')+'، امروز '+new Date().toLocaleDateString('fa-IR',{weekday:'long',day:'numeric',month:'long'});
 const old=load('session',[]);apply();
 if(S.start==='restore'&&old.length){old.forEach(u=>{newTab();Object.assign(cur,{url:u,title:u.replace(/^https?:\/\/(www\.)?/,'')})});activate(cur)}else newTab(S.start==='page'&&S.page?toURL(S.page):'');
-</script></body></html>
+</script>
+<script src="mobile.js"></script></body></html>
