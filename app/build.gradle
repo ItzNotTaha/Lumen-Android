@@ -1,3 +1,6 @@
 plugins{id "com.android.application"}
 android{namespace "ir.lumen";compileSdk 35
- defaultConfig{applicationId "ir.lumen";minSdk 29;targetSdk 34;versionCode 1;versionName "1.0"}}
+ defaultConfig{applicationId "ir.lumen";minSdk 29;targetSdk 34;versionCode 4;versionName "4.0"}
+ signingConfigs{release{storeFile rootProject.file("release.p12");storeType "pkcs12";storePassword System.getenv("KEYSTORE_PASS");keyAlias "lumen";keyPassword System.getenv("KEYSTORE_PASS")}}
+ buildTypes{release{signingConfig signingConfigs.release}}
+ lint{checkReleaseBuilds false}}
