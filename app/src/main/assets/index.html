@@ -76,7 +76,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <script>
 const $=s=>document.querySelector(s),el=(t,p={})=>Object.assign(document.createElement(t),p);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const DEF={sleep:'10',photo:'1018',suggest:true,engine:'google',theme:'system',accent:'#1a73e8',bar:true,homeBtn:true,zoom:'1',start:'new',page:'',block:true,ask:true,location:false,media:false,notifications:false,auto:true,sites:'isna.ir irna.ir zoomit.ir digiato.com virgool.io varzesh3.com aparat.com ninisite.com'};
+const DEF={sleep:'10',photo:'w1',suggest:true,engine:'google',theme:'system',accent:'#1a73e8',bar:true,homeBtn:true,zoom:'1',start:'new',page:'',block:true,ask:true,location:false,media:false,notifications:false,auto:true,sites:'isna.ir irna.ir zoomit.ir digiato.com virgool.io varzesh3.com aparat.com ninisite.com'};
 const S={...DEF,...load('set3',{})};
 let marks=load('marks',[]),hist=load('hist',[]),tabs=[],cur,sec=0,closed=[];
 const ENG={google:'https://www.google.com/search?hl=fa&q=',bing:'https://www.bing.com/search?q=',duck:'https://duckduckgo.com/?q=',brave:'https://search.brave.com/search?q=',lumen:'lumen://search/?q='};
@@ -85,7 +85,7 @@ const NET={direct:'مستقیم',alt:'مسیر جایگزین گوگل',local:'�
 const netText=()=>S.auto?NET[netState]:'خاموش';
 const localURL=q=>'lumen://search/?q='+encodeURIComponent(q);
 const seg=()=>{const d=el('div',{className:'seg'});d.append(...[['system','پیش‌فرض سیستم'],['light','روشن'],['dark','تیره']].map(([v,x])=>el('button',{textContent:x,className:S.theme===v?'on':'',onclick:()=>{S.theme=v;apply();settings()}})));return d};
-function wall(){const u=S.photo==='none'?'':S.photo==='mine'?load('myphoto',''):'https://picsum.photos/id/'+S.photo+'/1920/1080';$('#home').classList.toggle('photo',!!u);$('#home').style.backgroundImage=u?'linear-gradient(#0004,#0006),url("'+u+'")':''}
+function wall(){const u=S.photo==='none'?'':S.photo[0]==='w'?'wall/'+S.photo.slice(1)+'.jpg':S.photo==='mine'?load('myphoto',''):'https://picsum.photos/id/'+S.photo+'/1920/1080';$('#home').classList.toggle('photo',!!u);$('#home').style.backgroundImage=u?'linear-gradient(#0004,#0006),url("'+u+'")':''}
 function pick_(){const f=el('input',{type:'file',accept:'image/*'});f.onchange=async()=>{if(!f.files[0])return;const im=await createImageBitmap(f.files[0]),k=Math.min(1,1920/im.width),c=el('canvas',{width:im.width*k,height:im.height*k});c.getContext('2d').drawImage(im,0,0,c.width,c.height);
  try{save('myphoto',c.toDataURL('image/jpeg',.82));S.photo='mine';apply();settings()}catch{b.textContent='این عکس خیلی بزرگه'}};const b=el('button',{className:'pill',textContent:'انتخاب عکس',onclick:()=>f.click()});return b}
 function apply(){api.sites(S.sites);wall();save('set3',S);api.warm(ENG[S.engine]);document.documentElement.style.setProperty('--a',S.accent);$('#hb').classList.toggle('hide',!S.homeBtn);api.prefs(S);tabs.forEach(t=>{try{t.view?.setZoomFactor(+S.zoom)}catch{}});if(cur)render()}
