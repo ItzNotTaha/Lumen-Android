@@ -1,32 +1,45 @@
-# راهنمای امضای نسخه Release در GitHub
+# راه‌اندازی امضای امن نسخه Release لومن
 
-## نکته امنیتی
-فایل `release.p12` و رمزهای آن را داخل مخزن عمومی GitHub قرار ندهید و برای کسی ارسال نکنید. فایل کلید را در چند محل امن و آفلاین پشتیبان‌گیری کنید.
+Workflow جدید همیشه APK آزمایشی Debug را می‌سازد. نسخه Release فقط وقتی ساخته می‌شود که Keystore معتبر در GitHub Secrets تنظیم شده باشد.
 
-## ساخت کلید جدید (فقط اگر این اولین انتشار است)
-در CMD یا PowerShell ویندوز، با نصب JDK، دستور زیر را اجرا کنید:
+## هشدار مهم درباره آپدیت
 
-```powershell
-keytool -genkeypair -v -keystore lumen-release.p12 -storetype PKCS12 -alias lumen -keyalg RSA -keysize 2048 -validity 10000
-```
+اگر Lumen قبلاً در مایکت یا فروشگاه دیگری منتشر شده، باید **همان کلید امضای نسخه قبلی** را استفاده کنی. با ساخت کلید جدید ممکن است امکان نصب آپدیت روی نسخه قبلی از بین برود. اگر کلید قبلی را نداری، قبل از انتشار نسخه جدید با پشتیبانی فروشگاه هماهنگ کن.
 
-رمز را خودتان انتخاب کنید و در جای امن نگه دارید. اگر برنامه قبلاً با کلید دیگری منتشر شده، کلید جدید نسازید؛ برای به‌روزرسانی باید کلید انتشار قبلی را استفاده کنید.
+## اگر این اولین انتشار است
 
-## تبدیل به Base64 در PowerShell
-در پوشه‌ای که `lumen-release.p12` قرار دارد اجرا کنید:
+روی ویندوز، در پوشه‌ای خصوصی و خارج از مخزن GitHub، یک کلید بساز. لازم است Java JDK نصب باشد تا دستور `keytool` در دسترس باشد:
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\lumen-release.p12))) | Set-Clipboard
+keytool -genkeypair -v -keystore release.p12 -storetype PKCS12 -alias lumen -keyalg RSA -keysize 3072 -validity 10000
 ```
 
-مقدار Clipboard را مستقیماً در GitHub Secret قرار دهید. آن را در چت یا کد عمومی قرار ندهید.
+برای این تنظیم پروژه، از **یک رمز یکسان** برای Keystore و کلید `lumen` استفاده کن. فایل `release.p12` را در مخزن GitHub آپلود نکن و برای کسی نفرست. از آن دو نسخه پشتیبان امن و آفلاین نگه دار.
 
 ## افزودن GitHub Secrets
-در مخزن GitHub به مسیر Settings → Secrets and variables → Actions → New repository secret بروید و این موارد را بسازید:
 
-- `KEYSTORE_B64`: رشته Base64 فایل `lumen-release.p12`
-- `KEYSTORE_PASS`: رمز Keystore
-- `KEY_ALIAS`: مقدار `lumen` (اختیاری؛ مقدار پیش‌فرض همین است)
-- `KEY_PASSWORD`: رمز کلید (اختیاری؛ اگر جداگانه تنظیم نشود، همان `KEYSTORE_PASS` استفاده می‌شود)
+در PowerShell، از همان پوشه‌ای که `release.p12` در آن قرار دارد، Base64 تک‌خطی بساز و در Clipboard کپی کن:
 
-Workflow ابتدا APK آزمایشی Debug را می‌سازد. اگر Keystore معتبر و Secrets تنظیم شده باشند، APK امضاشده Release را نیز می‌سازد. اگر کلید معتبر نباشد، Release را رد می‌کند تا کل اجرای CI به‌خاطر کلید خراب Fail نشود.
+```powershell
+$b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\release.p12)))
+Set-Clipboard -Value $b64
+```
+
+در GitHub به مسیر زیر برو:
+
+`Repository → Settings → Secrets and variables → Actions → New repository secret`
+
+دو Secret با این نام‌ها بساز:
+
+- `KEYSTORE_B64`: مقدار Base64 کپی‌شده
+- `KEYSTORE_PASS`: همان رمز Keystore
+
+پس از افزودن Secrets، از تب Actions، Workflow با نام `Lumen Android APK` را با شاخه `main` اجرا کن.
+
+## خروجی‌ها
+
+- `lumen-debug-apk`: نسخه آزمایشی برای نصب و بررسی
+- `lumen-release-apk`: نسخه Release امضاشده، فقط در صورت تنظیم و اعتبار Keystore
+
+اگر Secrets تنظیم نشده باشند، Workflow با موفقیت APK آزمایشی را می‌سازد و مرحله Release را با پیام اطلاع‌رسانی رد می‌کند.
+اگر Keystore اشتباه باشد، مرحله اعتبارسنجی پیام خطای مشخص می‌دهد و Release ساخته نمی‌شود.

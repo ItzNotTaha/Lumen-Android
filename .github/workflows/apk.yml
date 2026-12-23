@@ -1,18 +1,82 @@
-name: APK
-on: [push, workflow_dispatch]
+name: Lumen Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Android APKs
     runs-on: ubuntu-latest
     env:
       KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
       KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: 17}
-      - uses: gradle/actions/setup-gradle@v4
-        with: {gradle-version: '8.9'}
-      - run: echo "$KEYSTORE_B64" | base64 -d > release.p12
-      - run: gradle assembleRelease
-      - uses: actions/upload-artifact@v4
-        with: {name: lumen-apk, path: app/build/outputs/apk/release/*.apk}
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Prepare and validate release keystore
+        id: release_signing
+        shell: bash
+        run: |
+          if [[ -z "${KEYSTORE_B64:-}" || -z "${KEYSTORE_PASS:-}" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release APK skipped. Add KEYSTORE_B64 and KEYSTORE_PASS repository secrets to enable signed releases."
+            exit 0
+          fi
+
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > release.p12
+          if [[ ! -s release.p12 ]]; then
+            echo "::error::The decoded release.p12 file is empty. Check KEYSTORE_B64."
+            exit 1
+          fi
+
+          keytool -list -keystore release.p12 -storetype PKCS12 \
+            -storepass "$KEYSTORE_PASS" -alias lumen >/dev/null
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Release keystore validated."
+
+      - name: Build signed release APK
+        if: steps.release_signing.outputs.ready == 'true'
+        run: gradle --no-daemon assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.release_signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f release.p12

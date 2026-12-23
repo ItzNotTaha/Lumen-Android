@@ -72,7 +72,7 @@ public class Main extends Activity {
  WebView web(Tab t){WebView w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
   s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);s.setUseWideViewPort(true);s.setLoadWithOverviewMode(true);
   if(Build.VERSION.SDK_INT>=33)s.setAlgorithmicDarkeningAllowed(true);
-  s.setJavaScriptEnabled(sp.getBoolean("js",true));CookieManager.getInstance().setAcceptThirdPartyCookies(w,sp.getBoolean("cookies",false));s.setLoadsImagesAutomatically(!sp.getBoolean("lite",false));if(sp.getBoolean("fast",false))s.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);w.setOnLongClickListener(v->hold(w));
+  s.setJavaScriptEnabled(sp.getBoolean("js",true));android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(w,sp.getBoolean("cookies",false));s.setLoadsImagesAutomatically(!sp.getBoolean("lite",false));if(sp.getBoolean("fast",false))s.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);w.setOnLongClickListener(v->hold(w));
   if(t.priv)s.setCacheMode(WebSettings.LOAD_NO_CACHE);
   w.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){String u=r.getUrl().toString();if(u.startsWith("http"))return false;
@@ -93,7 +93,7 @@ public class Main extends Activity {
     try{startActivityForResult(p.createIntent(),1);}catch(ActivityNotFoundException e){pick=null;return false;}return true;}});
   w.setDownloadListener((u,agent,disp,mime,len)->{if(!u.startsWith("http"))return;DownloadManager.Request r=new DownloadManager.Request(Uri.parse(u));
    r.setNotificationVisibility(1);r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,URLUtil.guessFileName(u,disp,mime));
-   String c=CookieManager.getInstance().getCookie(u);if(c!=null)r.addRequestHeader("Cookie",c);r.addRequestHeader("User-Agent",agent);
+   String c=android.webkit.CookieManager.getInstance().getCookie(u);if(c!=null)r.addRequestHeader("Cookie",c);r.addRequestHeader("User-Agent",agent);
    ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(r);toast("دانلود شروع شد");});
   return w;}
  void offline(){LinearLayout c=col();c.setBackgroundColor(bg);c.setGravity(17);c.setPadding(dp(32),0,dp(32),0);c.setClickable(true);
@@ -105,7 +105,7 @@ public class Main extends Activity {
   if(u==null||!u.startsWith("http")||(type!=WebView.HitTestResult.SRC_ANCHOR_TYPE&&type!=WebView.HitTestResult.IMAGE_TYPE&&type!=WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE))return false;
   String[] a={"باز کردن در زبانه جدید","باز کردن در زبانه خصوصی","کپی نشانی","اشتراک‌گذاری","دانلود"};
   new AlertDialog.Builder(this).setTitle(u).setItems(a,(d,i)->{if(i<2)newTab(u,i==1||cur.priv);
-   else if(i==2)((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("url",u));
+   else if(i==2)((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("url",u));
    else if(i==3)share(u);else{DownloadManager.Request r=new DownloadManager.Request(Uri.parse(u));r.setNotificationVisibility(1);r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,URLUtil.guessFileName(u,null,null));((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(r);toast("دانلود شروع شد");}}).show();return true;}
  void share(String u){open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,u),null));}
  void exitFull(){if(full==null)return;((ViewGroup)full.getParent()).removeView(full);full=null;fullDone.onCustomViewHidden();}
@@ -205,7 +205,7 @@ public class Main extends Activity {
    public void onProgressChanged(SeekBar b,int p,boolean user){int z=50+p*5;sp.edit().putInt("zoom",z).apply();size.setText("اندازه صفحه: "+z+"٪");}});
   section(l,"حریم خصوصی و امنیت");
   flag(l,"block","مسدودساز تبلیغ",true);flag(l,"cookies","کوکی شخص ثالث",false);flag(l,"js","جاوااسکریپت",true);
-  option(l,"پاک‌کردن داده‌های مرور","تاریخچه، کوکی و کش",t->new AlertDialog.Builder(this).setMessage("پاک شود؟").setNegativeButton("نه",null).setPositiveButton("پاک کن",(x,i)->{sp.edit().remove("history").apply();CookieManager.getInstance().removeAllCookies(null);WebStorage.getInstance().deleteAllData();for(Tab q:tabs)if(q.w!=null)q.w.clearCache(true);toast("پاک شد");}).show());
+  option(l,"پاک‌کردن داده‌های مرور","تاریخچه، کوکی و کش",t->new AlertDialog.Builder(this).setMessage("پاک شود؟").setNegativeButton("نه",null).setPositiveButton("پاک کن",(x,i)->{sp.edit().remove("history").apply();android.webkit.CookieManager.getInstance().removeAllCookies(null);WebStorage.getInstance().deleteAllData();for(Tab q:tabs)if(q.w!=null)q.w.clearCache(true);toast("پاک شد");}).show());
   section(l,"سرعت و اینترنت");
   flag(l,"fast","حالت سریع (اول کش)",false);flag(l,"lite","بدون عکس (کم‌مصرف)",false);
   option(l,"فهرست نت ملی","به‌روزرسانی سایت‌ها",t->index());
@@ -217,10 +217,10 @@ public class Main extends Activity {
   r.addView(text(name,16));TextView v=text(value,13);v.setTextColor(0xff80868b);if(!value.isEmpty())r.addView(v);r.setOnClickListener(x->click.accept(v));l.addView(r,-1,-2);}
  void flag(LinearLayout l,String key,String name,boolean def){Switch w=new Switch(this);w.setText(name);w.setTextSize(16);w.setTextColor(fg);w.setPadding(dp(20),dp(12),dp(20),dp(12));w.setChecked(sp.getBoolean(key,def));
   w.setOnCheckedChangeListener((b,on)->{sp.edit().putBoolean(key,on).apply();block=sp.getBoolean("block",true);for(Tab t:tabs)if(t.w!=null){WebSettings s=t.w.getSettings();s.setJavaScriptEnabled(sp.getBoolean("js",true));s.setLoadsImagesAutomatically(!sp.getBoolean("lite",false));
-     s.setCacheMode(sp.getBoolean("fast",false)?WebSettings.LOAD_CACHE_ELSE_NETWORK:t.priv?WebSettings.LOAD_NO_CACHE:WebSettings.LOAD_DEFAULT);CookieManager.getInstance().setAcceptThirdPartyCookies(t.w,sp.getBoolean("cookies",false));}});l.addView(w,-1,-2);}
+     s.setCacheMode(sp.getBoolean("fast",false)?WebSettings.LOAD_CACHE_ELSE_NETWORK:t.priv?WebSettings.LOAD_NO_CACHE:WebSettings.LOAD_DEFAULT);android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(t.w,sp.getBoolean("cookies",false));}});l.addView(w,-1,-2);}
 
  android.speech.tts.TextToSpeech tts;
- void copy(String x){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("lumen",x));toast("کپی شد");}
+ void copy(String x){((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("lumen",x));toast("کپی شد");}
  void bars(boolean show){((View)omni.getParent()).setVisibility(show?View.VISIBLE:View.GONE);getWindow().getDecorView().setSystemUiVisibility(show?(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);}
  void pin(){android.content.pm.ShortcutManager m=getSystemService(android.content.pm.ShortcutManager.class);String name=cur.title.isEmpty()?"Lumen":cur.title;
   m.requestPinShortcut(new android.content.pm.ShortcutInfo.Builder(this,cur.url).setShortLabel(name).setIcon(Icon.createWithResource(this,R.drawable.ic)).setIntent(new Intent(Intent.ACTION_VIEW,Uri.parse(cur.url),this,Main.class)).build(),null);}
