@@ -28,7 +28,7 @@ public class Main extends Activity {
    @Override public void onHideCustomView(){if(full!=null){root.removeView(full);full=null;}}});
   t.setDownloadListener((u,agent,disp,mime,len)->{if(!u.startsWith("http")){Toast.makeText(this,"این نوع دانلود پشتیبانی نمی‌شود",Toast.LENGTH_LONG).show();return;}
    try{DownloadManager.Request r=new DownloadManager.Request(Uri.parse(u));String name=URLUtil.guessFileName(u,disp,mime);
-    String c=CookieManager.getInstance().getCookie(u);if(c!=null)r.addRequestHeader("Cookie",c);r.addRequestHeader("User-Agent",agent);r.setMimeType(mime);
+    String c=android.webkit.CookieManager.getInstance().getCookie(u);if(c!=null)r.addRequestHeader("Cookie",c);r.addRequestHeader("User-Agent",agent);r.setMimeType(mime);
     r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,name);
     downloads.put(dm().enqueue(r),name);h.removeCallbacks(poll);h.post(poll);}catch(Exception e){Toast.makeText(this,"دانلود شروع نشد",Toast.LENGTH_LONG).show();}});
   return t;}
@@ -46,7 +46,7 @@ public class Main extends Activity {
  class Chrome extends WebChromeClient{@Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(picker!=null)picker.onReceiveValue(null);picker=cb;
    try{startActivityForResult(p.createIntent(),1);}catch(Exception e){picker=null;return false;}return true;}}
  @Override protected void onActivityResult(int req,int res,Intent data){if(req==1&&picker!=null){picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res,data));picker=null;}}
- @Override protected void onPause(){super.onPause();for(WebView w:tabs.values())w.onPause();CookieManager.getInstance().flush();}
+ @Override protected void onPause(){super.onPause();for(WebView w:tabs.values())w.onPause();android.webkit.CookieManager.getInstance().flush();}
  @Override protected void onResume(){super.onResume();for(WebView w:tabs.values())w.onResume();}
  @Override protected void onDestroy(){h.removeCallbacksAndMessages(null);pool.shutdownNow();for(WebView w:tabs.values()){root.removeView(w);w.destroy();}tabs.clear();root.removeView(ui);ui.destroy();ui=null;super.onDestroy();}
  static byte[] bytes(InputStream in,int max)throws IOException{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while(o.size()<max&&(n=in.read(b))>0)o.write(b,0,n);in.close();return o.toByteArray();}
