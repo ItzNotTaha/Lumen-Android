@@ -1,6 +1,48 @@
-plugins{id "com.android.application"}
-android{namespace "ir.lumen";compileSdk 35
- defaultConfig{applicationId "ir.lumen";minSdk 29;targetSdk 34;versionCode 4;versionName "4.0"}
- signingConfigs{release{storeFile rootProject.file("release.p12");storeType "pkcs12";storePassword System.getenv("KEYSTORE_PASS");keyAlias "lumen";keyPassword System.getenv("KEYSTORE_PASS")}}
- buildTypes{release{signingConfig signingConfigs.release}}
- lint{checkReleaseBuilds false}}
+plugins {
+    id "com.android.application"
+}
+
+def releaseStoreFile = rootProject.file("release.p12")
+def releaseStorePassword = System.getenv("KEYSTORE_PASS")
+def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: releaseStorePassword
+def releaseKeyAlias = System.getenv("KEY_ALIAS") ?: "lumen"
+def releaseSigningReady = releaseStoreFile.exists() &&
+        releaseStorePassword != null && !releaseStorePassword.isEmpty() &&
+        releaseKeyPassword != null && !releaseKeyPassword.isEmpty()
+
+android {
+    namespace "ir.lumen"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "ir.lumen"
+        minSdk 29
+        targetSdk 34
+        versionCode 4
+        versionName "4.0"
+    }
+
+    signingConfigs {
+        if (releaseSigningReady) {
+            release {
+                storeFile releaseStoreFile
+                storeType "pkcs12"
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}

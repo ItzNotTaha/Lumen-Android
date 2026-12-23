@@ -1,0 +1,10 @@
+# Android / Gradle build output
+.gradle/
+**/build/
+local.properties
+
+# Private signing material: never commit these files
+release.p12
+*.p12
+*.jks
+*.keystore
